@@ -1,13 +1,17 @@
 package com.android.settings.fuelgauge;
 
+import android.content.Context;
 import android.ext.power.BatteryChargeLimit;
 import android.ext.settings.BoolSetting;
 import android.icu.text.NumberFormat;
 import android.os.RemoteException;
 import android.util.Log;
 
+import androidx.preference.PreferenceScreen;
+
 import com.android.settings.R;
 import com.android.settings.ext.BoolSettingFragment;
+import com.android.settings.widget.SeekBarPreference;
 import com.android.settingslib.widget.FooterPreference;
 import com.google.android.settings.fuelgauge.GoogleBattery;
 
@@ -15,6 +19,10 @@ import vendor.google.google_battery.IGoogleBattery;
 
 public class BatteryChargingOptimizationFragment extends BoolSettingFragment {
     private static final String TAG = "BatteryChargingOptimizationFragment";
+
+    private static final int MIN_CHARGE_LIMIT = 50;
+    private static final int MAX_CHARGE_LIMIT = 100;
+    private static final String KEY_CHARGE_LIMIT_SLIDER = "battery_charge_limit_slider";
 
     @Override
     protected boolean interceptMainSwitchChange(boolean newValue) {
@@ -60,6 +68,36 @@ public class BatteryChargingOptimizationFragment extends BoolSettingFragment {
         return requireContext().getString(
                 R.string.charging_optimization_entry_summary_charge_limit,
                 NumberFormat.getPercentInstance().format(BatteryChargeLimit.CHARGE_LEVEL / 100f));
+    }
+
+    @Override
+    protected void addExtraPrefs(PreferenceScreen screen) {
+        Context ctx = requireContext();
+
+        SeekBarPreference slider = new SeekBarPreference(ctx);
+        slider.setLayoutResource(R.layout.preference_widget_seekbar_settings);
+        slider.setIconSpaceReserved(false);
+        slider.setKey(KEY_CHARGE_LIMIT_SLIDER);
+        slider.setMin(MIN_CHARGE_LIMIT);
+        slider.setMax(MAX_CHARGE_LIMIT);
+        slider.setContinuousUpdates(true);
+        slider.setHapticFeedbackMode(SeekBarPreference.HAPTIC_FEEDBACK_MODE_ON_TICKS);
+        slider.setOnPreferenceChangeListener((preference, newValue) -> {
+            updateSliderTitle(slider, (int) newValue);
+            return true;
+        });
+
+        screen.addPreference(slider);
+
+        // This is a visual-only control for now; it always starts at the built-in charge limit.
+        slider.setProgress(BatteryChargeLimit.CHARGE_LEVEL);
+        updateSliderTitle(slider, BatteryChargeLimit.CHARGE_LEVEL);
+    }
+
+    private void updateSliderTitle(SeekBarPreference slider, int percent) {
+        slider.setTitle(requireContext().getString(
+                R.string.charging_optimization_charge_limit_slider_title,
+                NumberFormat.getPercentInstance().format(percent / 100f)));
     }
 
     @Override
