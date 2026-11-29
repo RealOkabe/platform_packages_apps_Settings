@@ -20,9 +20,11 @@ import vendor.google.google_battery.IGoogleBattery;
 public class BatteryChargingOptimizationFragment extends BoolSettingFragment {
     private static final String TAG = "BatteryChargingOptimizationFragment";
 
-    private static final int MIN_CHARGE_LIMIT = 50;
-    private static final int MAX_CHARGE_LIMIT = 100;
+    private static final int MIN_CHARGE_LIMIT = 60;
+    private static final int MAX_CHARGE_LIMIT = 90;
     private static final String KEY_CHARGE_LIMIT_SLIDER = "battery_charge_limit_slider";
+
+    private SeekBarPreference slider;
 
     @Override
     protected boolean interceptMainSwitchChange(boolean newValue) {
@@ -74,7 +76,7 @@ public class BatteryChargingOptimizationFragment extends BoolSettingFragment {
     protected void addExtraPrefs(PreferenceScreen screen) {
         Context ctx = requireContext();
 
-        SeekBarPreference slider = new SeekBarPreference(ctx);
+        slider = new SeekBarPreference(ctx);
         slider.setLayoutResource(R.layout.preference_widget_seekbar_settings);
         slider.setIconSpaceReserved(false);
         slider.setKey(KEY_CHARGE_LIMIT_SLIDER);
@@ -91,7 +93,17 @@ public class BatteryChargingOptimizationFragment extends BoolSettingFragment {
 
         // This is a visual-only control for now; it always starts at the built-in charge limit.
         slider.setProgress(BatteryChargeLimit.CHARGE_LEVEL);
-        updateSliderTitle(slider, BatteryChargeLimit.CHARGE_LEVEL);
+        updateSliderTitle(slider, slider.getProgress());
+
+        slider.setVisible(getSetting().get(ctx));
+    }
+
+    @Override
+    public void accept(BoolSetting setting) {
+        super.accept(setting);
+        if (slider != null) {
+            slider.setVisible(getSetting().get(requireContext()));
+        }
     }
 
     private void updateSliderTitle(SeekBarPreference slider, int percent) {
@@ -102,6 +114,7 @@ public class BatteryChargingOptimizationFragment extends BoolSettingFragment {
 
     @Override
     protected void onMainSwitchChanged(boolean state) {
+        slider.setVisible(state);
         footer.setVisible(getSetting().get(requireContext()));
     }
 
